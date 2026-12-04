@@ -32,6 +32,7 @@
 
 #include "dram.h"
 #include "dram_sched.h"
+#include "dram_trace.h"
 #include "gpu-misc.h"
 #include "gpu-sim.h"
 #include "hashing.h"
@@ -252,6 +253,18 @@ void dram_t::push(class mem_fetch *data) {
   dram_req_t *mrq =
       new dram_req_t(data, m_config->nbk, m_config->dram_bnk_indexing_policy,
                      m_memory_partition_unit->get_mgpu());
+
+  if (DRAM_DTRACE(DRAM)) {
+    const addrdec_t &tlx = data->get_tlx_addr();
+    DRAM_DPRINTF(
+        "REQ ch=%u subpart=%u bk=%u row=0x%x col=0x%x burst=0x%x rw=%c "
+        "addr=0x%llx part_addr=0x%llx bytes=%u acc=%d uid=%u sid=%u wid=%u "
+        "pc=0x%llx\n",
+        id, tlx.sub_partition, mrq->bk, mrq->row, mrq->col, tlx.burst, mrq->rw,
+        mrq->addr, (unsigned long long)data->get_partition_addr(), mrq->nbytes,
+        (int)data->get_access_type(), data->get_request_uid(),
+        data->get_sid(), data->get_wid(), (unsigned long long)data->get_pc());
+  }
 
   data->set_status(IN_PARTITION_MC_INTERFACE_QUEUE,
                    m_gpu->gpu_sim_cycle + m_gpu->gpu_tot_sim_cycle);
